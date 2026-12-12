@@ -92,6 +92,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".notifications.MorningResponseReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".notifications.NightlyReminderReceiver"
             android:exported="false" />
     </application>

@@ -1,28 +1,73 @@
 package com.moonlit.dreams
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.moonlit.dreams.alarm.Extras
+import com.moonlit.dreams.ui.MoonlitApp
+import com.moonlit.dreams.ui.theme.MoonlitTheme
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val container = AppContainer.from(this)
         setContent {
-            Box(
-                Modifier.fillMaxSize().background(Color(0xFF090B12)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Moonlit Dreams", color = Color(0xFFEEF3FF))
+            MoonlitTheme {
+                PermissionRequests()
+                MoonlitApp(
+                    container = container,
+                    deepLinkTarget = intent?.getStringExtra(Extras.DEEP_LINK_TARGET),
+                    deepLinkDreamId = intent?.getLongExtra(Extras.DREAM_ID, 0L)?.takeIf { it > 0 },
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+}
+
+/**
+ * Asks only for what the user actually turned on:
+ *  - POST_NOTIFICATIONS (Android 13+) so reminders can be delivered
+ *  - exact-alarm access, because a gentle alarm that fires late is not an alarm
+ */
+@Composable
+private fun PermissionRequests() {
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
+            if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                            .setData(Uri.parse("package:${context.packageName}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
             }
         }
     }
