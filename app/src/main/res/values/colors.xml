@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="midnight">#090B12</color>
+    <color name="surface_navy">#111522</color>
+    <color name="silver">#C7CEDD</color>
+    <color name="moonlight">#EEF3FF</color>
+    <color name="pale_cyan">#8FD8E8</color>
+    <color name="ic_launcher_background">#090B12</color>
+</resources>

@@ -1,0 +1,236 @@
+name: Android Build
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build universal release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      # The app does not hard-code a compileSdk that might be missing on the runner:
+      # we probe which platform this runner can install and pass it to Gradle.
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -uo pipefail
+          SDKMANAGER=""
+          for candidate in \
+              "${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager" \
+              "${ANDROID_SDK_ROOT:-}/cmdline-tools/latest/bin/sdkmanager"; do
+            if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name sdkmanager -type f 2>/dev/null | head -n1)
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found on this runner"
+            exit 1
+          fi
+          echo "sdkmanager: $SDKMANAGER"
+          "$SDKMANAGER" --version || true
+
+          install() {
+            local pkg="$1"
+            "$SDKMANAGER" "$pkg" < <(for i in $(seq 1 60); do echo y; done) >/tmp/sdk_install.log 2>&1
+            return $?
+          }
+
+          # Licenses: feeding 'y' via process substitution avoids SIGPIPE under pipefail.
+          "$SDKMANAGER" --licenses < <(for i in $(seq 1 60); do echo y; done) >/dev/null 2>&1 || true
+
+          INSTALLED=""
+          for level in 36 35 34 33; do
+            if "$SDKMANAGER" --list 2>/dev/null | grep -q "platforms;android-$level"; then
+              echo "Trying platforms;android-$level"
+              if install "platforms;android-$level"; then INSTALLED="$level"; break; fi
+              echo "::warning::could not install platforms;android-$level"
+            else
+              echo "platforms;android-$level not offered by this runner"
+            fi
+          done
+          if [ -z "$INSTALLED" ]; then
+            tail -n 40 /tmp/sdk_install.log || true
+            echo "::error::No Android platform could be installed"
+            exit 1
+          fi
+          echo "MOONLIT_COMPILE_SDK=$INSTALLED" >> "$GITHUB_ENV"
+          echo "::notice::Compiling against android-$INSTALLED"
+
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT=$(ls "$SDK"/build-tools 2>/dev/null | sort -V | tail -n1)
+          if [ -z "$BT" ]; then
+            install "build-tools;35.0.0" || install "build-tools;34.0.0" || true
+            BT=$(ls "$SDK"/build-tools 2>/dev/null | sort -V | tail -n1)
+          fi
+          echo "MOONLIT_BUILD_TOOLS=$BT" >> "$GITHUB_ENV"
+          install "platform-tools" || true
+
+      - name: Generate release keystore
+        shell: bash
+        env:
+          MOONLIT_KEYSTORE_B64: ${{ secrets.MOONLIT_KEYSTORE_B64 }}
+          MOONLIT_KEYSTORE_PASSWORD: ${{ secrets.MOONLIT_KEYSTORE_PASSWORD }}
+          MOONLIT_KEY_ALIAS: ${{ secrets.MOONLIT_KEY_ALIAS }}
+          MOONLIT_KEY_PASSWORD: ${{ secrets.MOONLIT_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Reuse a keystore from repository secrets when it exists, so updates
+          # can be installed straight over a previous build. Otherwise fall back
+          # to a fresh CI key (which still installs, just not as an upgrade).
+          if [ -n "${MOONLIT_KEYSTORE_B64:-}" ]; then
+            echo "$MOONLIT_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/moonlit-release.jks"
+            echo "Using the repository's release keystore."
+          else
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/moonlit-release.jks" \
+              -storetype JKS \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias moonlit \
+              -storepass moonlit-release -keypass moonlit-release \
+              -dname "CN=Moonlit Dreams, OU=Moonlit, O=Moonlit, L=Moonlit, S=Moonlit, C=GR"
+            echo "No MOONLIT_KEYSTORE_B64 secret set; using a throwaway CI key."
+          fi
+          {
+            if [ -n "${MOONLIT_KEYSTORE_B64:-}" ]; then
+              echo "MOONLIT_KEYSTORE_PASSWORD=${MOONLIT_KEYSTORE_PASSWORD:-moonlit-release}"
+              echo "MOONLIT_KEY_ALIAS=${MOONLIT_KEY_ALIAS:-moonlit}"
+              echo "MOONLIT_KEY_PASSWORD=${MOONLIT_KEY_PASSWORD:-moonlit-release}"
+            else
+              echo "MOONLIT_KEYSTORE_PASSWORD=moonlit-release"
+              echo "MOONLIT_KEY_ALIAS=moonlit"
+              echo "MOONLIT_KEY_PASSWORD=moonlit-release"
+            fi
+            echo "MOONLIT_KEYSTORE_PATH=$RUNNER_TEMP/moonlit-release.jks"
+          } >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        id: gradle
+        shell: bash
+        continue-on-error: true
+        run: |
+          # GitHub injects `-e`; we need the exit status, so switch it off.
+          set +e
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace :app:testReleaseUnitTest :app:assembleRelease \
+            -Pmoonlit.compileSdk="${MOONLIT_COMPILE_SDK}" \
+            -Pmoonlit.targetSdk="${MOONLIT_COMPILE_SDK}" 2>&1 | tee /tmp/gradle.log
+          echo "gradle_exit=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Report build result
+        shell: bash
+        continue-on-error: true
+        run: |
+          set +e
+          status="${{ steps.gradle.outputs.gradle_exit }}"
+          echo "Gradle exit: $status"
+          mkdir -p build-reports
+          cp /tmp/gradle.log build-reports/gradle.log 2>/dev/null || true
+          # Annotate every compiler error / failure line individually: those are
+          # readable through the checks API even when full logs are unavailable.
+          grep -a -E "^e: |^w: .*(deprecat|cannot)|error:|FAILURE: |What went wrong|Caused by:|^\* Where:|Execution failed|> Could not" build-reports/gradle.log 2>/dev/null \
+            | sed 's/::/-/g' | head -n 45 \
+            | while IFS= read -r line; do echo "::error title=gradle::$(printf '%s' "$line" | cut -c1-450)"; done
+          if [ -s build-reports/gradle.log ]; then
+            tail -n 25 build-reports/gradle.log | tr -d '\r' | sed 's/::/-/g' | sed 's/^/LOG| /'
+          fi
+          echo "::notice::Gradle build finished (exit $status)"
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: build-reports/gradle.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
+          if [ -z "$APK" ]; then echo "::error::No release APK produced"; exit 1; fi
+          echo "::notice::Release APK: $APK ($(du -h "$APK" | cut -f1))"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$SDK/build-tools/${MOONLIT_BUILD_TOOLS}/apksigner"
+          if [ -x "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs "$APK" || true; fi
+          unzip -l "$APK" | grep -q "classes.dex" || { echo "::error::APK has no dex"; exit 1; }
+          cp "$APK" "$RUNNER_TEMP/moonlit-dreams-universal-release.apk"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonlit-dreams-release-apk
+          path: ${{ runner.temp }}/moonlit-dreams-universal-release.apk
+          retention-days: 90
+
+  # Publishes the built APK to a GitHub Release so there is a stable, direct
+  # download link (artifacts require a GitHub sign-in).
+  publish:
+    name: Publish APK to release
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/arena/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: moonlit-dreams-release-apk
+          path: dist
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="apk-${GITHUB_SHA::7}"
+          asset=$(ls dist/*.apk | head -n1)
+          notes=$(cat <<'EOF'
+          Moonlit Dreams — universal release APK.
+
+          Install on Android 8.0 (API 26) or newer. Single universal APK, no splits.
+          Signed with a CI-generated key, so each build installs as a fresh app
+          (back up with Settings → Export journal before switching builds).
+          EOF
+          )
+          gh release create "$tag" "$asset#moonlit-dreams-universal-release.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Moonlit Dreams ${tag#apk-}" \
+            --notes "$notes" \
+            --target "$GITHUB_SHA" || {
+              gh release upload "$tag" "$asset#moonlit-dreams-universal-release.apk" \
+                --repo "$GITHUB_REPOSITORY" --clobber
+            }
+          echo "::notice::Release https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"

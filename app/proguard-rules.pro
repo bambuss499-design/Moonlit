@@ -1,0 +1,3 @@
+-keep class com.moonlit.dreams.data.** { *; }
+-keepclassmembers class com.moonlit.dreams.data.** { *; }
+-dontwarn org.jetbrains.annotations.**

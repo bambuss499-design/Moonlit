@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="alarm_sound_ids">
+        <item>gentle_bells</item>
+        <item>midnight_chimes</item>
+        <item>still_water</item>
+        <item>lunar_dawn</item>
+        <item>night_rain</item>
+    </string-array>
+</resources>
