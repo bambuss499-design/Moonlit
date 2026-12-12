@@ -82,6 +82,8 @@ fun ChatScreen(
     var streamingJob by remember { mutableStateOf<Job?>(null) }
     var streaming by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    /** True when the error is something the MoonlitAI settings screen can fix. */
+    var errorNeedsSettings by remember { mutableStateOf(false) }
     var pendingRetry by remember { mutableStateOf<String?>(null) }
     var models by remember { mutableStateOf<List<AiModel>>(emptyList()) }
     var modelsLoading by remember { mutableStateOf(false) }
@@ -155,14 +157,17 @@ fun ChatScreen(
         val apiKey = container.keys.load(activeProvider.id)
         if (apiKey.isNullOrBlank()) {
             errorMessage = "Add an ${activeProvider.displayName} API key in Settings → MoonlitAI to talk."
+            errorNeedsSettings = true
             return
         }
         errorMessage = null
+        errorNeedsSettings = false
         pendingRetry = null
         val chosenModel = (if (current.activeModelId.isNotBlank()) current.activeModelId
         else models.firstOrNull()?.id)
         if (chosenModel.isNullOrBlank()) {
             errorMessage = "Choose a model first — tap the model chip above the composer."
+            errorNeedsSettings = true
             return
         }
         draft = ""
@@ -373,6 +378,22 @@ fun ChatScreen(
                         color = MoonlitColors.Rose,
                         modifier = Modifier.weight(1f),
                     )
+                    if (errorNeedsSettings) {
+                        Text(
+                            "Open settings",
+                            style = MoonlitTypography.labelMedium,
+                            color = MoonlitColors.PaleCyan,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    errorMessage = null
+                                    errorNeedsSettings = false
+                                    onOpenSettings()
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
                     if (pendingRetry != null) {
                         Text(
                             "Retry",
@@ -386,7 +407,11 @@ fun ChatScreen(
                         "×",
                         style = MoonlitTypography.titleMedium,
                         color = MoonlitColors.SilverFaint,
-                        modifier = Modifier.clickable { errorMessage = null; pendingRetry = null },
+                        modifier = Modifier.clickable {
+                            errorMessage = null
+                            errorNeedsSettings = false
+                            pendingRetry = null
+                        },
                     )
                 }
             }

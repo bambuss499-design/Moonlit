@@ -1,5 +1,8 @@
 # Moonlit Dreams
 
+**Direct download:** [moonlit-dreams-universal-release.apk](https://github.com/bambuss499-design/Moonlit/releases/latest/download/moonlit-dreams-universal-release.apk) — the newest successful CI build, no GitHub login needed.
+
+
 A complete, offline-first Android dream journal with an optional AI companion.
 Midnight palette, crescent-moon mark, restrained type, and a deliberately quiet
 feel — no ads, no accounts, no trackers, no mandatory cloud.
@@ -12,21 +15,37 @@ Night sky  #090B12   ·   Surface  #111522   ·   Moonlight  #EEF3FF   ·   Pale
 
 ## 1. Downloading the APK
 
+**Direct link (no sign-in):**
+<https://github.com/bambuss499-design/Moonlit/releases/latest/download/moonlit-dreams-universal-release.apk>
+
 Every push to `main` (or any `arena/**` branch) and every manual run builds a
 **single universal, signed release APK** on GitHub Actions — no split APKs, no
-bundles, no paid services.
+bundles, no paid services — then publishes it to a GitHub Release named after the
+commit (`apk-<sha>`), so `releases/latest/download/…` always points at the newest
+successful build. The raw build artifact `moonlit-dreams-release-apk` (about
+16 MB) stays available under **Actions → Android Build → newest green run** if
+you prefer it.
 
-1. Open the repository → **Actions** → **Android Build**.
-2. Pick the newest successful run.
-3. Download the artifact **`moonlit-dreams-release-apk`** (≈16 MB).
-   It contains `moonlit-dreams-universal-release.apk`.
+Install on any device running Android 8.0 (API 26) or newer. The APK is signed,
+so it installs without “untrusted source” blocks once you allow installs from
+your browser or file manager.
 
-Install it on any device running Android 8.0 (API 26) or newer. The APK is signed
-with a generated release key so it installs without “untrusted” warnings; because
-that key lives only on the CI runner, a future CI build is a fresh install rather
-than an update over an older one. For a stable update lineage, keep your own
-keystore and pass it through the `MOONLIT_KEYSTORE_*` environment variables (see
-*Building locally*).
+### Why does a new build sometimes ask to *replace* the app?
+
+CI signs with a throwaway key unless you give it a permanent one. With a fresh key
+each build, Android treats the new APK as a different signer: uninstall the old
+copy first (export your journal from **Settings → Export journal** before doing
+that). To keep update-in-place forever, add these repository secrets once:
+
+| Secret | What it holds |
+| --- | --- |
+| `MOONLIT_KEYSTORE_B64` | your release `.jks`, `base64 -w0 release.jks` |
+| `MOONLIT_KEYSTORE_PASSWORD` | store password |
+| `MOONLIT_KEY_ALIAS` | key alias (defaults to `moonlit`) |
+| `MOONLIT_KEY_PASSWORD` | key password |
+
+The workflow then reuses that keystore and every future release installs over the
+previous one.
 
 ---
 

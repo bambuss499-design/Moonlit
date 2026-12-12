@@ -96,20 +96,40 @@ jobs:
 
       - name: Generate release keystore
         shell: bash
+        env:
+          MOONLIT_KEYSTORE_B64: ${{ secrets.MOONLIT_KEYSTORE_B64 }}
+          MOONLIT_KEYSTORE_PASSWORD: ${{ secrets.MOONLIT_KEYSTORE_PASSWORD }}
+          MOONLIT_KEY_ALIAS: ${{ secrets.MOONLIT_KEY_ALIAS }}
+          MOONLIT_KEY_PASSWORD: ${{ secrets.MOONLIT_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/moonlit-release.jks" \
-            -storetype JKS \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -alias moonlit \
-            -storepass moonlit-release -keypass moonlit-release \
-            -dname "CN=Moonlit Dreams, OU=Moonlit, O=Moonlit, L=Moonlit, S=Moonlit, C=GR"
+          # Reuse a keystore from repository secrets when it exists, so updates
+          # can be installed straight over a previous build. Otherwise fall back
+          # to a fresh CI key (which still installs, just not as an upgrade).
+          if [ -n "${MOONLIT_KEYSTORE_B64:-}" ]; then
+            echo "$MOONLIT_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/moonlit-release.jks"
+            echo "Using the repository's release keystore."
+          else
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/moonlit-release.jks" \
+              -storetype JKS \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias moonlit \
+              -storepass moonlit-release -keypass moonlit-release \
+              -dname "CN=Moonlit Dreams, OU=Moonlit, O=Moonlit, L=Moonlit, S=Moonlit, C=GR"
+            echo "No MOONLIT_KEYSTORE_B64 secret set; using a throwaway CI key."
+          fi
           {
+            if [ -n "${MOONLIT_KEYSTORE_B64:-}" ]; then
+              echo "MOONLIT_KEYSTORE_PASSWORD=${MOONLIT_KEYSTORE_PASSWORD:-moonlit-release}"
+              echo "MOONLIT_KEY_ALIAS=${MOONLIT_KEY_ALIAS:-moonlit}"
+              echo "MOONLIT_KEY_PASSWORD=${MOONLIT_KEY_PASSWORD:-moonlit-release}"
+            else
+              echo "MOONLIT_KEYSTORE_PASSWORD=moonlit-release"
+              echo "MOONLIT_KEY_ALIAS=moonlit"
+              echo "MOONLIT_KEY_PASSWORD=moonlit-release"
+            fi
             echo "MOONLIT_KEYSTORE_PATH=$RUNNER_TEMP/moonlit-release.jks"
-            echo "MOONLIT_KEYSTORE_PASSWORD=moonlit-release"
-            echo "MOONLIT_KEY_ALIAS=moonlit"
-            echo "MOONLIT_KEY_PASSWORD=moonlit-release"
           } >> "$GITHUB_ENV"
 
       - name: Build release APK
