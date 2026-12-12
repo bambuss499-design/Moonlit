@@ -1,9 +1,7 @@
 package com.moonlit.dreams.alarm
 
 import android.app.AlarmManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.util.Log
 import com.moonlit.dreams.data.prefs.AlarmSounds
@@ -53,38 +51,38 @@ class AlarmScheduler(private val context: Context) {
     // --------------------------------------------------------------- morning
 
     fun scheduleMorning(settings: MoonlitSettings) {
-        cancel(PendingIntents.morning(context))
+        cancel(morningIntent())
         if (!settings.morningEnabled) return
         val next = nextOccurrence(
             hour = settings.morningHour,
             minute = settings.morningMinute,
             days = settings.morningDays,
         ) ?: return
-        setAlarm(PendingIntents.morning(context), next.toInstant().toEpochMilli())
+        setAlarm(morningIntent(), next.toInstant().toEpochMilli())
     }
 
     // --------------------------------------------------------------- bedtime
 
     fun scheduleBedtime(settings: MoonlitSettings) {
-        cancel(PendingIntents.bedtime(context))
+        cancel(bedtimeIntent())
         if (!settings.bedtimeEnabled) return
         val next = nextOccurrence(
             hour = settings.bedtimeHour,
             minute = settings.bedtimeMinute,
             days = settings.bedtimeDays,
         ) ?: return
-        setAlarm(PendingIntents.bedtime(context), next.toInstant().toEpochMilli())
+        setAlarm(bedtimeIntent(), next.toInstant().toEpochMilli())
     }
 
     // ----------------------------------------------------------------- alarm
 
     fun scheduleAlarm(settings: MoonlitSettings) {
-        cancel(PendingIntents.alarm(context))
+        cancel(alarmIntent(null))
         if (!settings.alarmEnabled) return
         val (hour, minute, days) = effectiveAlarmTime(settings)
         val next = nextOccurrence(hour, minute, days) ?: return
         val sound = AlarmSounds.byId(settings.alarmSoundId)
-        setAlarm(PendingIntents.alarm(context, sound.id), next.toInstant().toEpochMilli())
+        setAlarm(alarmIntent(sound.id), next.toInstant().toEpochMilli())
     }
 
     /** Applies the optional school-day schedule (different time and days). */
@@ -107,6 +105,37 @@ class AlarmScheduler(private val context: Context) {
         return "${format(hour, minute)} · ${Days.describe(days)} · $label"
     }
 
+    // ----------------------------------------------------------- intents
+
+    private fun morningIntent(): android.app.PendingIntent =
+        android.app.PendingIntent.getBroadcast(
+            context,
+            AlarmRequestCodes.MORNING,
+            android.content.Intent(context, MorningCheckInReceiver::class.java).setAction(Actions.MORNING),
+            flags(),
+        )
+
+    private fun bedtimeIntent(): android.app.PendingIntent =
+        android.app.PendingIntent.getBroadcast(
+            context,
+            AlarmRequestCodes.BEDTIME,
+            android.content.Intent(context, NightlyReminderReceiver::class.java).setAction(Actions.BEDTIME),
+            flags(),
+        )
+
+    private fun alarmIntent(soundId: String?): android.app.PendingIntent =
+        android.app.PendingIntent.getBroadcast(
+            context,
+            AlarmRequestCodes.ALARM,
+            android.content.Intent(context, AlarmReceiver::class.java)
+                .setAction(Actions.ALARM)
+                .putExtra(Extras.SOUND_ID, soundId),
+            flags(),
+        )
+
+    private fun flags(): Int =
+        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+
     // --------------------------------------------------------------- helpers
 
     internal fun nextOccurrence(
@@ -128,7 +157,7 @@ class AlarmScheduler(private val context: Context) {
         return null
     }
 
-    private fun setAlarm(intent: PendingIntent, triggerAtMillis: Long) {
+    private fun setAlarm(intent: android.app.PendingIntent, triggerAtMillis: Long) {
         runCatching {
             if (canScheduleExact()) {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, intent)
@@ -140,7 +169,7 @@ class AlarmScheduler(private val context: Context) {
         }
     }
 
-    private fun cancel(intent: PendingIntent) {
+    private fun cancel(intent: android.app.PendingIntent) {
         runCatching { alarmManager.cancel(intent); intent.cancel() }
     }
 
@@ -172,36 +201,15 @@ object Days {
     }
 }
 
-/** Central place for the PendingIntents so cancel/schedule always agree. */
-object PendingIntents {
-    const val REQ_MORNING = 1001
-    const val REQ_BEDTIME = 1002
-    const val REQ_ALARM = 1003
-
-    fun morning(context: Context): PendingIntent {
-        val intent = Intent()
-        intent.setClassName(context, MorningCheckInReceiver::class.java.name)
-        intent.action = Actions.MORNING
-        return PendingIntent.getBroadcast(context, REQ_MORNING, intent, flags())!!
-    }
-
-    fun bedtime(context: Context): PendingIntent {
-        val intent = Intent()
-        intent.setClassName(context, NightlyReminderReceiver::class.java.name)
-        intent.action = Actions.BEDTIME
-        return PendingIntent.getBroadcast(context, REQ_BEDTIME, intent, flags())!!
-    }
-
-    fun alarm(context: Context, soundId: String?): PendingIntent {
-        val intent = Intent()
-        intent.setClassName(context, AlarmReceiver::class.java.name)
-        intent.action = Actions.ALARM
-        intent.putExtra(Extras.SOUND_ID, soundId)
-        return PendingIntent.getBroadcast(context, REQ_ALARM, intent, flags())!!
-    }
-
-    private fun flags(): Int =
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+/** Intent actions shared by the alarm, reminder and notification components. */
+/**
+ * Exposed as request codes rather than prebuilt PendingIntents so the receiver
+ * classes are referenced directly in the scheduling code (clearly and safely).
+ */
+object AlarmRequestCodes {
+    const val MORNING = 1001
+    const val BEDTIME = 1002
+    const val ALARM = 1003
 }
 
 object Actions {

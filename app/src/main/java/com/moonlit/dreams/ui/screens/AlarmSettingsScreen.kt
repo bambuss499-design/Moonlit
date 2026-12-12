@@ -37,6 +37,7 @@ import com.moonlit.dreams.AppContainer
 import com.moonlit.dreams.alarm.AlarmScheduler
 import com.moonlit.dreams.alarm.Days
 import com.moonlit.dreams.data.prefs.AlarmSounds
+import com.moonlit.dreams.data.prefs.MoonlitSettings
 import com.moonlit.dreams.ui.components.GhostButton
 import com.moonlit.dreams.ui.components.MoonlitCard
 import com.moonlit.dreams.ui.components.NightSky
