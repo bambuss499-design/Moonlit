@@ -388,7 +388,7 @@ fun ChatScreen(
                                 .clickable {
                                     errorMessage = null
                                     errorNeedsSettings = false
-                                    onOpenSettings()
+                                    onOpenAiSettings()
                                 }
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         )
