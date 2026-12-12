@@ -136,8 +136,8 @@ jobs:
           cp /tmp/gradle.log build-reports/gradle.log 2>/dev/null || true
           # Annotate every compiler error / failure line individually: those are
           # readable through the checks API even when full logs are unavailable.
-          grep -a -E "^e: |^w: |error:|FAILURE: |What went wrong|Caused by:|^\* Where:|^> " build-reports/gradle.log 2>/dev/null \
-            | sed 's/::/-/g' | head -n 40 \
+          grep -a -E "^e: |^w: .*(deprecat|cannot)|error:|FAILURE: |What went wrong|Caused by:|^\* Where:|Execution failed|> Could not" build-reports/gradle.log 2>/dev/null \
+            | sed 's/::/-/g' | head -n 45 \
             | while IFS= read -r line; do echo "::error title=gradle::$(printf '%s' "$line" | cut -c1-450)"; done
           if [ -s build-reports/gradle.log ]; then
             tail -n 25 build-reports/gradle.log | tr -d '\r' | sed 's/::/-/g' | sed 's/^/LOG| /'
