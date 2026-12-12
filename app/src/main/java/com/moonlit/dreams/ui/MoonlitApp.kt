@@ -175,7 +175,11 @@ fun MoonlitApp(
                                 tab = Tab.CHAT
                             },
                         )
-                        is Route.Stats -> StatsScreen(container = container, onBack = { route = Route.Main })
+                        is Route.Stats -> StatsScreen(
+                            container = container,
+                            onBack = { route = Route.Main },
+                            onOpenDream = { id -> route = Route.DreamDetail(id) },
+                        )
                         is Route.Nightly -> NightlyScreen(
                             container = container,
                             dreamId = deepLinkDreamId,

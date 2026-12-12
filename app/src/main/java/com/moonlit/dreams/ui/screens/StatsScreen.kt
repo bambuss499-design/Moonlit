@@ -1,6 +1,7 @@
 package com.moonlit.dreams.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,11 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
+fun StatsScreen(
+    container: AppContainer,
+    onBack: () -> Unit,
+    onOpenDream: (Long) -> Unit = {},
+) {
     val dreams by container.dreams.dreams.collectAsState(initial = emptyList())
     val streak = remember(dreams) { container.dreams.streaks(dreams) }
     val week = remember(dreams) { container.dreams.weeklyActivity(dreams) }
@@ -44,6 +49,7 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
     val tags = remember(dreams) { container.dreams.topTags(dreams, 10) }
     val frequency = remember(dreams) { container.dreams.recallFrequency(dreams) }
     val lucid = dreams.count { it.isLucid }
+    val lucidDreams = remember(dreams) { dreams.filter { it.isLucid } }
 
     NightSky(Modifier.fillMaxSize(), starCount = 18, showGlow = false) {
         Column(
@@ -183,6 +189,51 @@ fun StatsScreen(container: AppContainer, onBack: () -> Unit) {
                     color = MoonlitColors.SilverFaint,
                 )
             }
+            if (lucidDreams.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
+                SectionLabel("Your lucid dreams")
+                Spacer(Modifier.height(8.dp))
+                lucidDreams.take(5).forEach { dream ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MoonlitColors.Surface)
+                            .clickable { onOpenDream(dream.id) }
+                            .padding(14.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                dream.title.ifBlank { "Untitled dream" },
+                                style = MoonlitTypography.titleMedium,
+                                color = MoonlitColors.Moonlight,
+                            )
+                            Text(
+                                relativeDay(dream.dreamedAt),
+                                style = MoonlitTypography.labelSmall,
+                                color = MoonlitColors.SilverFaint,
+                            )
+                        }
+                        Text("✦", style = MoonlitTypography.titleMedium, color = MoonlitColors.PaleCyan)
+                    }
+                }
+            }
+
+            if (dreams.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
+                SectionLabel("Journal span")
+                Spacer(Modifier.height(8.dp))
+                MoonlitCard {
+                    Text(
+                        "First entry " + relativeDay(dreams.last().dreamedAt).lowercase() +
+                            " · latest " + relativeDay(dreams.first().dreamedAt).lowercase(),
+                        style = MoonlitTypography.bodySmall,
+                        color = MoonlitColors.SilverDim,
+                    )
+                }
+            }
+
             Spacer(Modifier.height(40.dp))
         }
     }

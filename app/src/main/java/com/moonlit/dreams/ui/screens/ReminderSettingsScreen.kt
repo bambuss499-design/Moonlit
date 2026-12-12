@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,8 +32,10 @@ import com.moonlit.dreams.ui.components.SectionLabel
 import com.moonlit.dreams.ui.components.ToggleRow
 import com.moonlit.dreams.ui.theme.MoonlitColors
 import com.moonlit.dreams.ui.theme.MoonlitTypography
-import kotlinx.coroutines.Dispatchers
+import com.moonlit.dreams.ui.Permissions
+import com.moonlit.dreams.ui.rememberNotificationPermissionRequester
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
 
 @Composable
 fun ReminderSettingsScreen(container: AppContainer, onBack: () -> Unit) {
@@ -167,6 +170,8 @@ fun ReminderSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(10.dp))
+            NotificationPermissionNote()
+            Spacer(Modifier.height(10.dp))
             GhostButton("Preview the check-in notification", modifier = Modifier.fillMaxWidth()) {
                 MorningCheckInReceiver.show(context, pendingAction = true)
             }
@@ -225,6 +230,37 @@ fun ReminderSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 color = MoonlitColors.SilverFaint,
             )
             Spacer(Modifier.height(40.dp))
+        }
+    }
+}
+
+@Composable
+private fun NotificationPermissionNote() {
+    val context = LocalContext.current
+    val state = androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(Permissions.hasNotificationPermission(context))
+    }
+    val request = rememberNotificationPermissionRequester { state.value = Permissions.hasNotificationPermission(context) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { state.value = Permissions.hasNotificationPermission(context) }
+    if (!state.value) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text(
+                "Notifications are off for Moonlit Dreams, so reminders cannot appear.",
+                style = MoonlitTypography.labelSmall,
+                color = MoonlitColors.Amber,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(10.dp))
+            GhostButton("Allow") {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    request()
+                } else {
+                    Permissions.openNotificationSettings(context)
+                }
+            }
         }
     }
 }

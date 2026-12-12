@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +37,7 @@ import com.moonlit.dreams.AppContainer
 import com.moonlit.dreams.data.model.DreamEntity
 import com.moonlit.dreams.ui.components.EmptyState
 import com.moonlit.dreams.ui.components.GhostButton
+import com.moonlit.dreams.ui.components.MoonlitDialog
 import com.moonlit.dreams.ui.components.MoonlitTextField
 import com.moonlit.dreams.ui.components.NightSky
 import com.moonlit.dreams.ui.components.SectionLabel
@@ -44,6 +47,7 @@ import com.moonlit.dreams.ui.theme.MoonlitTypography
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -57,10 +61,16 @@ fun JournalScreen(
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(JournalFilter.All) }
     var activeTag by remember { mutableStateOf<String?>(null) }
+    var monthFilter by remember { mutableStateOf<YearMonth?>(null) }
+    var showMonthPicker by remember { mutableStateOf(false) }
+
+    val months = remember(dreams) {
+        dreams.map { YearMonth.from(it.dreamedAt.toLocalDateValue()) }.distinct().sortedDescending()
+    }
 
     val tags = remember(dreams) { container.dreams.topTags(dreams, 10) }
 
-    val filtered = remember(dreams, query, filter, activeTag) {
+    val filtered = remember(dreams, query, filter, activeTag, monthFilter) {
         dreams.filter { dream ->
             val matchesQuery = query.isBlank() || dream.searchable.contains(query.trim(), ignoreCase = true)
             val matchesFilter = when (filter) {
@@ -72,7 +82,9 @@ fun JournalScreen(
                 JournalFilter.WithVoice -> dream.voiceNotePath != null
             }
             val matchesTag = activeTag == null || dream.tags.contains(activeTag)
-            matchesQuery && matchesFilter && matchesTag
+            val matchesMonth = monthFilter == null ||
+                YearMonth.from(dream.dreamedAt.toLocalDateValue()) == monthFilter
+            matchesQuery && matchesFilter && matchesTag && matchesMonth
         }
     }
 
@@ -115,6 +127,11 @@ fun JournalScreen(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    TagChip(
+                        text = monthFilter?.format(DateTimeFormatter.ofPattern("MMM yyyy")) ?: "Month ▾",
+                        selected = monthFilter != null,
+                        onClick = { showMonthPicker = true },
+                    )
                     JournalFilter.entries.forEach { entry ->
                         TagChip(
                             text = entry.label,
@@ -167,6 +184,50 @@ fun JournalScreen(
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+
+    if (showMonthPicker) {
+        MoonlitDialog(
+            title = "Filter by month",
+            body = "Months that contain journal entries.",
+            confirmLabel = "Close",
+            onConfirm = { showMonthPicker = false },
+            onDismiss = { showMonthPicker = false },
+            showConfirm = false,
+            content = {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { monthFilter = null; showMonthPicker = false }
+                            .padding(12.dp),
+                    ) { Text("All months", style = MoonlitTypography.bodyMedium, color = MoonlitColors.Silver) }
+                    months.forEach { month ->
+                        val count = dreams.count { YearMonth.from(it.dreamedAt.toLocalDateValue()) == month }
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    monthFilter = month
+                                    showMonthPicker = false
+                                }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                month.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
+                                style = MoonlitTypography.bodyMedium,
+                                color = if (monthFilter == month) MoonlitColors.PaleCyan else MoonlitColors.Silver,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("$count", style = MoonlitTypography.labelSmall, color = MoonlitColors.SilverFaint)
+                        }
+                    }
+                }
+            },
+        )
     }
 }
 

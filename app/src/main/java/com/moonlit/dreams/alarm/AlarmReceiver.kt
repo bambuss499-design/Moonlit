@@ -3,7 +3,6 @@ package com.moonlit.dreams.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.PowerManager
 import com.moonlit.dreams.AppContainer
 import kotlinx.coroutines.CoroutineScope
@@ -20,9 +19,6 @@ import kotlinx.coroutines.launch
 class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Actions.ALARM && intent.action != Intent.ACTION_BOOT_COMPLETED) {
-            // continue for our own action only
-        }
         val soundId = intent.getStringExtra(Extras.SOUND_ID)
 
         @Suppress("DEPRECATION")
@@ -94,9 +90,6 @@ class AlarmActionReceiver : BroadcastReceiver() {
                     )
                 }
             }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // nothing else needed
         }
     }
 
