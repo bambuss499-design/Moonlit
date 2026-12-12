@@ -58,26 +58,20 @@ jobs:
           echo "sdkmanager: $SDKMANAGER"
           "$SDKMANAGER" --version || true
 
-          accept_licenses() {
-            # Feeding 'y' without a pipe: avoids SIGPIPE from `yes` under pipefail.
-            "$SDKMANAGER" --licenses < <(for i in $(seq 1 60); do echo y; done) >/dev/null 2>&1 || true
-          }
-          accept_licenses
-
           install() {
             local pkg="$1"
             "$SDKMANAGER" "$pkg" < <(for i in $(seq 1 60); do echo y; done) >/tmp/sdk_install.log 2>&1
             return $?
           }
 
+          # Licenses: feeding 'y' via process substitution avoids SIGPIPE under pipefail.
+          "$SDKMANAGER" --licenses < <(for i in $(seq 1 60); do echo y; done) >/dev/null 2>&1 || true
+
           INSTALLED=""
           for level in 36 35 34 33; do
             if "$SDKMANAGER" --list 2>/dev/null | grep -q "platforms;android-$level"; then
               echo "Trying platforms;android-$level"
-              if install "platforms;android-$level"; then
-                INSTALLED="$level"
-                break
-              fi
+              if install "platforms;android-$level"; then INSTALLED="$level"; break; fi
               echo "::warning::could not install platforms;android-$level"
             else
               echo "platforms;android-$level not offered by this runner"
@@ -91,10 +85,11 @@ jobs:
           echo "MOONLIT_COMPILE_SDK=$INSTALLED" >> "$GITHUB_ENV"
           echo "::notice::Compiling against android-$INSTALLED"
 
-          BT=$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools 2>/dev/null | sort -V | tail -n1)
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT=$(ls "$SDK"/build-tools 2>/dev/null | sort -V | tail -n1)
           if [ -z "$BT" ]; then
             install "build-tools;35.0.0" || install "build-tools;34.0.0" || true
-            BT=$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools 2>/dev/null | sort -V | tail -n1)
+            BT=$(ls "$SDK"/build-tools 2>/dev/null | sort -V | tail -n1)
           fi
           echo "MOONLIT_BUILD_TOOLS=$BT" >> "$GITHUB_ENV"
           install "platform-tools" || true
@@ -118,23 +113,6 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build release APK
-        shell: bash
-        run: |
-          set -o pipefail
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease \
-            -Pmoonlit.compileSdk="${MOONLIT_COMPILE_SDK}" \
-            -Pmoonlit.targetSdk="${MOONLIT_COMPILE_SDK}" 2>&1 | tee /tmp/gradle.log
-          status=${PIPESTATUS[0]}
-          echo "GRADLE_STATUS=$status" >> "$GITHUB_ENV"
-          if [ "$status" -ne 0 ]; then
-            tail -n 40 /tmp/gradle.log | tr -d '\r' | sed 's/::/-/g' > /tmp/tail.txt || true
-            ENCODED=$(python3 -c "import urllib.parse;print(urllib.parse.quote(open('/tmp/tail.txt',errors='replace').read(),safe='')[:7000])")
-            echo "::error title=gradle-failure::$ENCODED"
-            echo "::error::Gradle build failed (exit $status)"
-          fi
-          exit "$status"
-
-      - name: Build release APK
         id: gradle
         shell: bash
         continue-on-error: true
@@ -145,14 +123,18 @@ jobs:
             -Pmoonlit.targetSdk="${MOONLIT_COMPILE_SDK}" 2>&1 | tee /tmp/gradle.log
           echo "gradle_exit=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
-      - name: Report build failure
-        if: steps.gradle.outputs.gradle_exit != '0'
+      - name: Report build result
         shell: bash
         run: |
           set -uo pipefail
-          tail -n 60 /tmp/gradle.log | tr -d '\r' | sed 's/::/-/g' | awk '{print "LOG " $0}'
-          echo "::error::Gradle build failed (exit ${{ steps.gradle.outputs.gradle_exit }})"
-          exit 1
+          status="${{ steps.gradle.outputs.gradle_exit }}"
+          if [ "$status" != "0" ]; then
+            # Print a readable tail (visible in the live log view).
+            tail -n 120 /tmp/gradle.log | tr -d '\r' | sed 's/::/-/g' | sed 's/^/LOG| /'
+            echo "::error::Gradle build failed (exit $status)"
+            exit 1
+          fi
+          echo "::notice::Gradle build succeeded"
 
       - name: Verify APK
         shell: bash
