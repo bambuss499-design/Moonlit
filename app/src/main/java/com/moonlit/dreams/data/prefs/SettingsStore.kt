@@ -8,9 +8,14 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 private val Context.dataStore by preferencesDataStore(name = "moonlit_settings")
 
@@ -99,6 +104,17 @@ class SettingsStore(private val context: Context) {
             activeModelId = p[K.activeModel] ?: "",
         )
     }
+
+    private val cached = MutableStateFlow(MoonlitSettings())
+
+    init {
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            settings.collect { cached.value = it }
+        }
+    }
+
+    /** Last known settings snapshot – never blocks the UI. */
+    val currentOrInitial: MoonlitSettings get() = cached.value
 
     suspend fun current(): MoonlitSettings = settings.first()
 

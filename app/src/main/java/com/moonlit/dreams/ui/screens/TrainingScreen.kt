@@ -130,8 +130,9 @@ fun TrainingScreen(
     onOpenNightly: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val progress by container.database.trainingDao().observeAll().collectAsState(initial = emptyList())
-    val intentions by container.database.trainingDao().observeIntentions().collectAsState(initial = emptyList())
+    val dao = remember { container.database.trainingDao() }
+    val progress by dao.observeAll().collectAsState(initial = emptyList())
+    val intentions by dao.observeIntentions().collectAsState(initial = emptyList())
     val dreams by container.dreams.dreams.collectAsState(initial = emptyList())
     var expanded by remember { mutableStateOf<String?>(null) }
     var showIntentionDialog by remember { mutableStateOf(false) }

@@ -39,19 +39,16 @@ import com.moonlit.dreams.ui.components.ScreenHeader
 import com.moonlit.dreams.ui.components.SectionLabel
 import com.moonlit.dreams.ui.theme.MoonlitColors
 import com.moonlit.dreams.ui.theme.MoonlitTypography
-import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
 
 @Composable
 fun AboutScreen(container: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val state = androidx.compose.runtime.collectAsState(
-        flow = remember { container.settings.settings },
-        initial = null,
-        context = Dispatchers.Main,
-    )
-    val settings = state.value
+    val settingsFlow = remember { container.settings.settings }
+    val settingsState = settingsFlow.collectAsState(initial = container.settings.currentOrInitial)
+    val settings = settingsState.value
     var email by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
 

@@ -78,7 +78,7 @@ class NightlyReminderReceiver : BroadcastReceiver() {
             else -> dream.body.take(60).trim().let { if (it.length >= 60) "$it…" else it }
         }
         val preview = dream?.body?.take(120)?.replace('\n', ' ')
-        val builder = NotificationCompat.Builder(context, Channels.NIGHTLY)
+        val builder: NotificationCompat.Builder = NotificationCompat.Builder(context, Channels.NIGHTLY)
             .setSmallIcon(R.drawable.ic_stat_moon)
             .setContentTitle("Before you sleep · $title")
             .setContentText(
@@ -99,7 +99,6 @@ class NightlyReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setSilent(true)
             .setContentIntent(open)
-            .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(ID, builder.build())
     }

@@ -21,6 +21,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,8 @@ fun AlarmSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val settingsFlow = remember { container.settings.settings }
-    val settings by settingsFlow.collectAsStateSafe()
+    val settingsState = settingsFlow.collectAsState(initial = container.settings.currentOrInitial)
+    val settings: MoonlitSettings = settingsState.value
     var previewPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var previewing by remember { mutableStateOf<String?>(null) }
 
@@ -60,7 +62,7 @@ fun AlarmSettingsScreen(container: AppContainer, onBack: () -> Unit) {
         onDispose { runCatching { previewPlayer?.release() } }
     }
 
-    val current = settings ?: return
+    val current = settings
     val scheduler = remember { AlarmScheduler(context) }
     val exact = remember { scheduler.canScheduleExact() }
 
@@ -373,10 +375,4 @@ internal fun DayPicker(selected: List<Int>, onToggle: (Int) -> Unit) {
     }
 }
 
-@Composable
-private fun <T> kotlinx.coroutines.flow.Flow<T>.collectAsStateSafe(): androidx.compose.runtime.State<T?> =
-    androidx.compose.runtime.collectAsState(
-        flow = this,
-        initial = null,
-        context = kotlinx.coroutines.Dispatchers.Main,
-    )
+

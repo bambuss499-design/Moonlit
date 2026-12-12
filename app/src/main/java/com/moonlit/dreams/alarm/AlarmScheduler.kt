@@ -178,31 +178,27 @@ object PendingIntents {
     const val REQ_BEDTIME = 1002
     const val REQ_ALARM = 1003
 
-    fun morning(context: Context): PendingIntent =
-        PendingIntent.getBroadcast(
-            context,
-            REQ_MORNING,
-            Intent(context, MorningCheckInReceiver::class.java).setAction(Actions.MORNING),
-            flags(),
-        ) ?: error("pending intent unavailable")
+    fun morning(context: Context): PendingIntent {
+        val intent = Intent()
+        intent.setClassName(context, MorningCheckInReceiver::class.java.name)
+        intent.action = Actions.MORNING
+        return PendingIntent.getBroadcast(context, REQ_MORNING, intent, flags())!!
+    }
 
-    fun bedtime(context: Context): PendingIntent =
-        PendingIntent.getBroadcast(
-            context,
-            REQ_BEDTIME,
-            Intent(context, NightlyReminderReceiver::class.java).setAction(Actions.BEDTIME),
-            flags(),
-        ) ?: error("pending intent unavailable")
+    fun bedtime(context: Context): PendingIntent {
+        val intent = Intent()
+        intent.setClassName(context, NightlyReminderReceiver::class.java.name)
+        intent.action = Actions.BEDTIME
+        return PendingIntent.getBroadcast(context, REQ_BEDTIME, intent, flags())!!
+    }
 
-    fun alarm(context: Context, soundId: String?): PendingIntent =
-        PendingIntent.getBroadcast(
-            context,
-            REQ_ALARM,
-            Intent(context, AlarmReceiver::class.java)
-                .setAction(Actions.ALARM)
-                .putExtra(Extras.SOUND_ID, soundId),
-            flags(),
-        ) ?: error("pending intent unavailable")
+    fun alarm(context: Context, soundId: String?): PendingIntent {
+        val intent = Intent()
+        intent.setClassName(context, AlarmReceiver::class.java.name)
+        intent.action = Actions.ALARM
+        intent.putExtra(Extras.SOUND_ID, soundId)
+        return PendingIntent.getBroadcast(context, REQ_ALARM, intent, flags())!!
+    }
 
     private fun flags(): Int =
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

@@ -73,7 +73,7 @@ fun ChatScreen(
 ) {
     val scope = rememberCoroutineScope()
     val settingsFlow = remember { container.settings.settings }
-    val settings by settingsFlow.collectAsState(initial = null)
+    val settings by settingsFlow.collectAsState(initial = container.settings.currentOrInitial)
     val conversations by container.chat.conversations.collectAsState(initial = emptyList())
 
     var activeConversationId by remember { mutableStateOf<Long?>(null) }
@@ -89,7 +89,7 @@ fun ChatScreen(
     var showModelPicker by remember { mutableStateOf(false) }
     var showProviderPicker by remember { mutableStateOf(false) }
 
-    val current = settings ?: return
+    val current = settings
     val provider = AiProvider.fromId(current.activeProviderId)
     val providerId = provider.id
     val modelId = current.activeModelId

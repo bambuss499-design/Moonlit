@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -37,12 +38,9 @@ import kotlinx.coroutines.launch
 fun ReminderSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val settingsState = androidx.compose.runtime.collectAsState(
-        flow = remember { container.settings.settings },
-        initial = null,
-        context = Dispatchers.Main,
-    )
-    val settings: MoonlitSettings = settingsState.value ?: return
+    val settingsFlow = remember { container.settings.settings }
+    val settingsState = settingsFlow.collectAsState(initial = container.settings.currentOrInitial)
+    val settings: MoonlitSettings = settingsState.value
 
     NightSky(Modifier.fillMaxSize(), starCount = 16, showGlow = false) {
         Column(

@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,15 +58,13 @@ import kotlinx.coroutines.withContext
 fun AiSettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val settingsFlow = remember { container.settings.settings }
-    val settingsState = androidx.compose.runtime.collectAsState(
-        flow = settingsFlow,
-        initial = null,
-        context = Dispatchers.Main,
-    )
-    val settings: MoonlitSettings? = settingsState.value
-    val current = settings ?: return
+    val settingsState = settingsFlow.collectAsState(initial = container.settings.currentOrInitial)
+    val settings: MoonlitSettings = settingsState.value
+    val current = settings
 
-    var selectedProvider by remember { mutableStateOf(AiProvider.fromId(current.activeProviderId)) }
+    var selectedProvider by remember {
+        mutableStateOf(AiProvider.fromId(container.settings.currentOrInitial.activeProviderId))
+    }
     var keyInput by remember { mutableStateOf("") }
     var masked by remember { mutableStateOf<String?>(null) }
     var models by remember { mutableStateOf<List<AiModel>>(emptyList()) }
