@@ -58,7 +58,7 @@ class AlarmScheduler(private val context: Context) {
             minute = settings.morningMinute,
             days = settings.morningDays,
         ) ?: return
-        setAlarm(morningIntent(), next.toInstant().toEpochMilli())
+        setAlarm(morningIntent(), next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
     }
 
     // --------------------------------------------------------------- bedtime
@@ -71,7 +71,7 @@ class AlarmScheduler(private val context: Context) {
             minute = settings.bedtimeMinute,
             days = settings.bedtimeDays,
         ) ?: return
-        setAlarm(bedtimeIntent(), next.toInstant().toEpochMilli())
+        setAlarm(bedtimeIntent(), next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
     }
 
     // ----------------------------------------------------------------- alarm
@@ -82,7 +82,7 @@ class AlarmScheduler(private val context: Context) {
         val (hour, minute, days) = effectiveAlarmTime(settings)
         val next = nextOccurrence(hour, minute, days) ?: return
         val sound = AlarmSounds.byId(settings.alarmSoundId)
-        setAlarm(alarmIntent(sound.id), next.toInstant().toEpochMilli())
+        setAlarm(alarmIntent(sound.id), next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
     }
 
     /** Applies the optional school-day schedule (different time and days). */
