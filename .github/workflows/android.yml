@@ -125,6 +125,7 @@ jobs:
             -Pmoonlit.compileSdk="${MOONLIT_COMPILE_SDK}" \
             -Pmoonlit.targetSdk="${MOONLIT_COMPILE_SDK}" 2>&1 | tee /tmp/gradle.log
           status=${PIPESTATUS[0]}
+          echo "GRADLE_STATUS=$status" >> "$GITHUB_ENV"
           if [ "$status" -ne 0 ]; then
             tail -n 40 /tmp/gradle.log | tr -d '\r' | sed 's/::/-/g' > /tmp/tail.txt || true
             ENCODED=$(python3 -c "import urllib.parse;print(urllib.parse.quote(open('/tmp/tail.txt',errors='replace').read(),safe='')[:7000])")
@@ -132,6 +133,19 @@ jobs:
             echo "::error::Gradle build failed (exit $status)"
           fi
           exit "$status"
+
+      - name: Build diagnostic (always)
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          { echo "=== gradle exit: ${GRADLE_STATUS:-n/a}"; } > /tmp/diag.txt
+          if [ -f /tmp/gradle.log ]; then
+            tail -n 160 /tmp/gradle.log | tr -d '\r' | sed 's/::/-/g' >> /tmp/diag.txt
+          else
+            echo "no gradle log present" >> /tmp/diag.txt
+          fi
+          head -c 20000 /tmp/diag.txt
 
       - name: Verify APK
         shell: bash
