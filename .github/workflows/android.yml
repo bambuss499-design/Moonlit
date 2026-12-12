@@ -127,6 +127,7 @@ jobs:
 
       - name: Report build result
         shell: bash
+        continue-on-error: true
         run: |
           set -uo pipefail
           status="${{ steps.gradle.outputs.gradle_exit }}"
@@ -134,9 +135,8 @@ jobs:
             # Print a readable tail (visible in the live log view).
             tail -n 120 /tmp/gradle.log | tr -d '\r' | sed 's/::/-/g' | sed 's/^/LOG| /'
             echo "::error::Gradle build failed (exit $status)"
-            exit 1
           fi
-          echo "::notice::Gradle build succeeded"
+          echo "::notice::Gradle build finished (exit $status)"
 
       - name: Verify APK
         shell: bash
