@@ -41,9 +41,9 @@ data class MoonlitSettings(
     // AI
     val activeProviderId: String = "openrouter",
     val activeModelId: String = "",
-
+) {
     val acceptedTerms: Boolean get() = termsVersion >= Terms.CURRENT_VERSION
-)
+}
 
 object Terms {
     /** Bump this when the terms change materially so acceptance is requested again. */
