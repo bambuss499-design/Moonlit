@@ -107,31 +107,27 @@ class AlarmScheduler(private val context: Context) {
 
     // ----------------------------------------------------------- intents
 
-    private fun morningIntent(): android.app.PendingIntent =
-        android.app.PendingIntent.getBroadcast(
-            context,
-            AlarmRequestCodes.MORNING,
-            android.content.Intent(context, MorningCheckInReceiver::class.java).setAction(Actions.MORNING),
-            flags(),
-        )
+    private fun morningIntent(): android.app.PendingIntent {
+        val sender = android.content.Intent()
+        sender.setClassName(context.packageName, MorningCheckInReceiver::class.java.name)
+        sender.action = Actions.MORNING
+        return android.app.PendingIntent.getBroadcast(context, AlarmRequestCodes.MORNING, sender, flags())!!
+    }
 
-    private fun bedtimeIntent(): android.app.PendingIntent =
-        android.app.PendingIntent.getBroadcast(
-            context,
-            AlarmRequestCodes.BEDTIME,
-            android.content.Intent(context, NightlyReminderReceiver::class.java).setAction(Actions.BEDTIME),
-            flags(),
-        )
+    private fun bedtimeIntent(): android.app.PendingIntent {
+        val sender = android.content.Intent()
+        sender.setClassName(context.packageName, NightlyReminderReceiver::class.java.name)
+        sender.action = Actions.BEDTIME
+        return android.app.PendingIntent.getBroadcast(context, AlarmRequestCodes.BEDTIME, sender, flags())!!
+    }
 
-    private fun alarmIntent(soundId: String?): android.app.PendingIntent =
-        android.app.PendingIntent.getBroadcast(
-            context,
-            AlarmRequestCodes.ALARM,
-            android.content.Intent(context, AlarmReceiver::class.java)
-                .setAction(Actions.ALARM)
-                .putExtra(Extras.SOUND_ID, soundId),
-            flags(),
-        )
+    private fun alarmIntent(soundId: String?): android.app.PendingIntent {
+        val sender = android.content.Intent()
+        sender.setClassName(context.packageName, AlarmReceiver::class.java.name)
+        sender.action = Actions.ALARM
+        sender.putExtra(Extras.SOUND_ID, soundId)
+        return android.app.PendingIntent.getBroadcast(context, AlarmRequestCodes.ALARM, sender, flags())!!
+    }
 
     private fun flags(): Int =
         android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE

@@ -2,6 +2,8 @@ package com.moonlit.dreams.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,7 +112,7 @@ fun JournalScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(
-                    Modifier.fillMaxWidth().horizontalScrollable(),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     JournalFilter.entries.forEach { entry ->
@@ -243,9 +245,6 @@ private fun JournalEntryRow(dream: DreamEntity, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun Modifier.horizontalScrollable(): Modifier =
-    this.then(androidx.compose.foundation.horizontalScroll(androidx.compose.foundation.rememberScrollState()))
 
 internal fun Long.toLocalDateValue(): LocalDate =
     Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
