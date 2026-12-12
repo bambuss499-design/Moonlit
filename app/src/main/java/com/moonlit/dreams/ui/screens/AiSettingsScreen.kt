@@ -98,8 +98,20 @@ fun AiSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             withContext(Dispatchers.IO) {
                 container.aiClient.fetchModels(selectedProvider, container.keys.load(selectedProvider.id))
             }
-        }.onSuccess { models = it }
-            .onFailure { modelError = it.message ?: "Could not load the catalogue." }
+        }.onSuccess { list ->
+            models = list
+            // Never leave the app pointing at a model that just vanished, and
+            // never invent one: only ever default to something the provider listed.
+            val current = container.settings.currentOrInitial
+            val stillValid = current.activeProviderId == selectedProvider.id &&
+                list.any { it.id == current.activeModelId }
+            if (!stillValid) {
+                container.settings.setActiveModel(
+                    selectedProvider.id,
+                    list.firstOrNull()?.id.orEmpty(),
+                )
+            }
+        }.onFailure { modelError = it.message ?: "Could not load the catalogue." }
         loadingModels = false
     }
 
