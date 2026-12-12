@@ -9,7 +9,6 @@ import com.moonlit.dreams.data.model.ChatMessageEntity
 import com.moonlit.dreams.data.model.ConversationEntity
 import com.moonlit.dreams.data.model.DreamEntity
 import com.moonlit.dreams.data.model.IntentionEntity
-import com.moonlit.dreams.data.model.ReminderEntity
 import com.moonlit.dreams.data.model.TrainingProgressEntity
 
 @Database(
@@ -17,7 +16,6 @@ import com.moonlit.dreams.data.model.TrainingProgressEntity
         DreamEntity::class,
         ConversationEntity::class,
         ChatMessageEntity::class,
-        ReminderEntity::class,
         TrainingProgressEntity::class,
         IntentionEntity::class,
     ],
@@ -28,7 +26,6 @@ import com.moonlit.dreams.data.model.TrainingProgressEntity
 abstract class MoonlitDatabase : RoomDatabase() {
     abstract fun dreamDao(): DreamDao
     abstract fun chatDao(): ChatDao
-    abstract fun reminderDao(): ReminderDao
     abstract fun trainingDao(): TrainingDao
 }
 

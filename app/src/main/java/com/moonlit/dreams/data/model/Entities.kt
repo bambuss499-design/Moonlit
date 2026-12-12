@@ -69,24 +69,6 @@ data class ChatMessageEntity(
     val modelId: String? = null,
 )
 
-/** Scheduled reminders: morning check-in, bedtime recall, alarms. */
-@Entity(tableName = "reminders")
-data class ReminderEntity(
-    @PrimaryKey val kind: String,
-    val enabled: Boolean,
-    /** Minutes after midnight, local time. */
-    val hour: Int,
-    val minute: Int,
-    val daysOfWeek: List<Int>,          // 1 = Monday … 7 = Sunday
-    val schoolHour: Int? = null,
-    val schoolMinute: Int? = null,
-    val schoolDays: List<Int> = emptyList(),
-    val alarmSoundId: String? = null,
-    val gradualVolume: Boolean = true,
-    val vibrate: Boolean = true,
-    val volume: Float = 0.7f,
-)
-
 @Entity(tableName = "training_progress")
 data class TrainingProgressEntity(
     @PrimaryKey val techniqueId: String,

@@ -10,7 +10,6 @@ import com.moonlit.dreams.data.model.ChatMessageEntity
 import com.moonlit.dreams.data.model.ConversationEntity
 import com.moonlit.dreams.data.model.DreamEntity
 import com.moonlit.dreams.data.model.IntentionEntity
-import com.moonlit.dreams.data.model.ReminderEntity
 import com.moonlit.dreams.data.model.TrainingProgressEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -96,21 +95,6 @@ interface ChatDao {
 
     @Query("UPDATE chat_messages SET content = :content, isStreaming = 0 WHERE id = :id")
     suspend fun finishStreaming(id: Long, content: String)
-}
-
-@Dao
-interface ReminderDao {
-    @Query("SELECT * FROM reminders")
-    fun observeAll(): Flow<List<ReminderEntity>>
-
-    @Query("SELECT * FROM reminders WHERE kind = :kind")
-    suspend fun byKind(kind: String): ReminderEntity?
-
-    @Query("SELECT * FROM reminders WHERE kind = :kind")
-    fun observeByKind(kind: String): Flow<ReminderEntity?>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(reminder: ReminderEntity)
 }
 
 @Dao
