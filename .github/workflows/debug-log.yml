@@ -1,0 +1,43 @@
+name: Debug Log
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build with full log
+        shell: bash
+        run: |
+          set -uo pipefail
+          SDKMANAGER=$(find "${ANDROID_HOME}" -name sdkmanager -type f | head -n1)
+          "$SDKMANAGER" "platforms;android-36" < <(for i in $(seq 1 60); do echo y; done) >/dev/null 2>&1 || true
+          ./gradlew --no-daemon :app:assembleDebug -Pmoonlit.compileSdk=36 -Pmoonlit.targetSdk=36 > /tmp/g.log 2>&1
+          status=$?
+          echo "exit=$status"
+          # Keep only the diagnostic part of the log
+          grep -n -E "^e: |error:|FAILURE|What went wrong|Caused by|> Task" /tmp/g.log | tail -n 120 > /tmp/diag.txt || true
+          tail -n 150 /tmp/g.log >> /tmp/diag.txt || true
+          base64 -w0 /tmp/diag.txt > /tmp/diag.b64
+          echo "---LOG---"
+          cat /tmp/diag.txt | head -200
+          echo "---B64---"
+          cat /tmp/diag.b64
+      - name: Upload diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-diagnostic-log
+          path: /tmp/diag.txt
+          retention-days: 3
