@@ -288,6 +288,14 @@ fun AlarmSettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!exact) {
+                        GhostButton("Allow exact alarms", modifier = Modifier.weight(1f)) {
+                            com.moonlit.dreams.ui.Permissions.openExactAlarmSettings(context)
+                        }
+                    }
+                }
+                if (!exact) Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GhostButton("Test alarm now", modifier = Modifier.weight(1f)) {
                         com.moonlit.dreams.alarm.AlarmPlaybackService.start(context, current.alarmSoundId)
                     }
