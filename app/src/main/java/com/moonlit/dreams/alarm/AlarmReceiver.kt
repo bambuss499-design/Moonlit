@@ -33,18 +33,23 @@ class AlarmReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 val settings = container.settings.current()
-                // Start gentle playback in a foreground service (required on Android 12+).
-                AlarmPlaybackService.start(context, soundId ?: settings.alarmSoundId)
-                // Show the full-screen ring screen.
-                context.startActivity(
-                    Intent(context, AlarmRingActivity::class.java)
-                        .addFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                Intent.FLAG_ACTIVITY_NO_USER_ACTION,
-                        )
-                        .putExtra(Extras.SOUND_ID, soundId ?: settings.alarmSoundId),
-                )
+                val chosenSound = soundId ?: settings.alarmSoundId
+                // Playback runs in a foreground service; its notification carries a
+                // full-screen intent, which is how Android expects an alarm UI to be
+                // raised (a plain background activity start is blocked on 10+).
+                AlarmPlaybackService.start(context, chosenSound)
+                // Direct launch is a best-effort extra for older devices / while unlocked.
+                runCatching {
+                    context.startActivity(
+                        Intent(context, AlarmRingActivity::class.java)
+                            .addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                    Intent.FLAG_ACTIVITY_NO_USER_ACTION,
+                            )
+                            .putExtra(Extras.SOUND_ID, chosenSound),
+                    )
+                }
                 // Re-arm for the next scheduled day.
                 AlarmScheduler(context).scheduleAlarm(settings)
             } finally {

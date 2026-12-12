@@ -127,12 +127,13 @@ fun MoonlitApp(
     }
 
     if (!current.acceptedTerms) {
-        TermsScreen(
-            onAccept = { scope.launch { container.settings.acceptTerms() } },
-            onOpenPrivacy = { route = Route.Privacy },
-        )
         if (route == Route.Privacy) {
             PrivacyScreen(onBack = { route = Route.Main })
+        } else {
+            TermsScreen(
+                onAccept = { scope.launch { container.settings.acceptTerms() } },
+                onOpenPrivacy = { route = Route.Privacy },
+            )
         }
         return
     }

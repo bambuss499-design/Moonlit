@@ -74,6 +74,16 @@ class AlarmPlaybackService : Service() {
             Intent(this, AlarmActionReceiver::class.java).setAction(Actions.ALARM_DISMISS),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // A full-screen intent is the sanctioned way to raise the alarm UI from
+        // the background on Android 10+ (background activity starts are blocked).
+        val ring = PendingIntent.getActivity(
+            this,
+            2,
+            Intent(this, AlarmRingActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(Extras.SOUND_ID, soundId),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val notification: Notification = NotificationCompat.Builder(this, Channels.ALARM)
             .setSmallIcon(NotificationChannels.icon())
             .setContentTitle("Good morning")
@@ -82,7 +92,9 @@ class AlarmPlaybackService : Service() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
             .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(open)
+            .setFullScreenIntent(ring, true)
             .addAction(0, "Dismiss", dismiss)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
