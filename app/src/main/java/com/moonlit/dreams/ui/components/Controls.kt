@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -47,21 +49,29 @@ import com.moonlit.dreams.ui.theme.MoonlitColors
 import com.moonlit.dreams.ui.theme.MoonlitDimens
 import com.moonlit.dreams.ui.theme.MoonlitTypography
 
+/**
+ * The standard surface used across Moonlit Dreams.
+ *
+ * It is a [Column]: cards routinely hold several stacked elements (a title, a
+ * hint, a text field and a row of buttons). A Box would overlay them on top of
+ * each other.
+ */
 @Composable
 fun MoonlitCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(MoonlitDimens.cardRadius.dp)
-    Box(
+    Column(
         modifier
             .clip(shape)
             .background(MoonlitColors.Surface)
             .border(BorderStroke(1.dp, MoonlitColors.OutlineSoft), shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(18.dp),
-    ) { content() }
+        content = content,
+    )
 }
 
 @Composable
@@ -167,6 +177,11 @@ fun MoonlitTextField(
     onImeAction: (() -> Unit)? = null,
     textStyle: TextStyle = MoonlitTypography.bodyLarge,
     enabled: Boolean = true,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(
+        keyboardType = keyboardType,
+        imeAction = imeAction,
+    ),
 ) {
     val shape = RoundedCornerShape(MoonlitDimens.fieldRadius.dp)
     Box(
@@ -192,7 +207,8 @@ fun MoonlitTextField(
             cursorBrush = SolidColor(MoonlitColors.PaleCyan),
             singleLine = singleLine,
             enabled = enabled,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+            keyboardOptions = keyboardOptions,
+            visualTransformation = visualTransformation,
             keyboardActions = KeyboardActions(
                 onAny = { onImeAction?.invoke() },
             ),

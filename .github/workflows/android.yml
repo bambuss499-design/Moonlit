@@ -172,3 +172,45 @@ jobs:
           name: moonlit-dreams-release-apk
           path: ${{ runner.temp }}/moonlit-dreams-universal-release.apk
           retention-days: 90
+
+  # Publishes the built APK to a GitHub Release so there is a stable, direct
+  # download link (artifacts require a GitHub sign-in).
+  publish:
+    name: Publish APK to release
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/arena/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: moonlit-dreams-release-apk
+          path: dist
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="apk-${GITHUB_SHA::7}"
+          asset=$(ls dist/*.apk | head -n1)
+          notes=$(cat <<'EOF'
+          Moonlit Dreams — universal release APK.
+
+          Install on Android 8.0 (API 26) or newer. Single universal APK, no splits.
+          Signed with a CI-generated key, so each build installs as a fresh app
+          (back up with Settings → Export journal before switching builds).
+          EOF
+          )
+          gh release create "$tag" "$asset#moonlit-dreams-universal-release.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Moonlit Dreams ${tag#apk-}" \
+            --notes "$notes" \
+            --target "$GITHUB_SHA" || {
+              gh release upload "$tag" "$asset#moonlit-dreams-universal-release.apk" \
+                --repo "$GITHUB_REPOSITORY" --clobber
+            }
+          echo "::notice::Release https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
