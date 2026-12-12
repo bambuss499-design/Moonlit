@@ -127,12 +127,7 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             tail -n 40 /tmp/gradle.log | tr -d '\r' | sed 's/::/-/g' > /tmp/tail.txt || true
-            ENCODED=$(python3 - <<'PY'
-import urllib.parse
-data = open('/tmp/tail.txt', 'rb').read().decode('utf-8', 'replace')
-print(urllib.parse.quote(data, safe='')[:7000])
-PY
-)
+            ENCODED=$(python3 -c "import urllib.parse;print(urllib.parse.quote(open('/tmp/tail.txt',errors='replace').read(),safe='')[:7000])")
             echo "::error title=gradle-failure::$ENCODED"
             echo "::error::Gradle build failed (exit $status)"
           fi
