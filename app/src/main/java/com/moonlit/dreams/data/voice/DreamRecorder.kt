@@ -42,15 +42,28 @@ class DreamRecorder(private val context: Context, private val target: File) {
         startedAt = System.currentTimeMillis()
     }
 
-    /** Returns the file and its duration in milliseconds, or null when nothing usable was captured. */
+    /** Returns the file and its real duration in milliseconds, or null when nothing usable was captured. */
     fun stop(): Pair<File, Long>? {
         val r = recorder ?: return null
         recorder = null
-        val duration = System.currentTimeMillis() - startedAt
         val ok = runCatching { r.stop() }.isSuccess
         runCatching { r.release() }
-        return if (ok && target.exists() && target.length() > 0) target to duration else null
+        if (!ok || !target.exists() || target.length() == 0L) return null
+        val duration = fileDurationMs(target)
+            .takeIf { it > 0 }
+            ?: (System.currentTimeMillis() - startedAt)
+        return target to duration
     }
+
+    private fun fileDurationMs(file: File): Long = runCatching {
+        val retriever = android.media.MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L
+        } finally {
+            retriever.release()
+        }
+    }.getOrDefault(0L)
 
     fun cancel() {
         runCatching { recorder?.stop() }

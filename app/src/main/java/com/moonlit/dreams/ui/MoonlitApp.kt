@@ -23,7 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Outlined.Home),
-    JOURNAL("Journal", Icons.Outlined.MenuBook),
+    JOURNAL("Journal", Icons.AutoMirrored.Outlined.MenuBook),
     CHAT("MoonlitAI", Icons.Outlined.AutoAwesome),
     TRAINING("Training", Icons.Outlined.Bedtime),
     SETTINGS("Settings", Icons.Outlined.Settings),
@@ -119,6 +119,13 @@ fun MoonlitApp(
 
     val current = settings ?: return
 
+    // A notification deep link asks for the recorder; route there once.
+    LaunchedEffect(openNewDream, route) {
+        if (openNewDream && route == Route.Main) {
+            route = Route.DreamEdit
+        }
+    }
+
     if (!current.acceptedTerms) {
         TermsScreen(
             onAccept = { scope.launch { container.settings.acceptTerms() } },
@@ -149,8 +156,14 @@ fun MoonlitApp(
                         is Route.DreamEdit -> DreamEditScreen(
                             container = container,
                             dreamId = null,
-                            onClose = { route = Route.Main },
-                            onSaved = { id -> route = Route.DreamDetail(id) },
+                            onClose = {
+                                openNewDream = false
+                                route = Route.Main
+                            },
+                            onSaved = { id ->
+                                openNewDream = false
+                                route = Route.DreamDetail(id)
+                            },
                         )
                         is Route.DreamDetail -> DreamDetailScreen(
                             container = container,
@@ -190,18 +203,7 @@ fun MoonlitApp(
                 BottomBar(current = tab, onSelect = { tab = it })
             }
         }
-        if (openNewDream) {
-            DreamEditScreen(
-                container = container,
-                dreamId = null,
-                asOverlay = true,
-                onClose = { openNewDream = false },
-                onSaved = { id ->
-                    openNewDream = false
-                    route = Route.DreamDetail(id)
-                },
-            )
-        }
+
     }
 }
 

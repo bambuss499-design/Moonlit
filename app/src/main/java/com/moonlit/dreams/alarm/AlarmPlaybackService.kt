@@ -97,6 +97,7 @@ class AlarmPlaybackService : Service() {
     }
 
     private fun play(soundId: String) {
+        if (player != null) return // already playing; ignore duplicate starts
         val container = AppContainer.from(this)
         val sound = AlarmSounds.byId(soundId)
         val resId = resources.getIdentifier(sound.resName, "raw", packageName)

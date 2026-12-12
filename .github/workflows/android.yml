@@ -120,7 +120,7 @@ jobs:
           # GitHub injects `-e`; we need the exit status, so switch it off.
           set +e
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease \
+          ./gradlew --no-daemon --stacktrace :app:testReleaseUnitTest :app:assembleRelease \
             -Pmoonlit.compileSdk="${MOONLIT_COMPILE_SDK}" \
             -Pmoonlit.targetSdk="${MOONLIT_COMPILE_SDK}" 2>&1 | tee /tmp/gradle.log
           echo "gradle_exit=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"

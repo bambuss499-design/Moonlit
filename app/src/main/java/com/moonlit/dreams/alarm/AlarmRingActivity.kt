@@ -88,11 +88,21 @@ class AlarmRingActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * If the user navigates away (home button, back gesture) the sound must not
+     * keep playing in the background — but we also must not kill the app process
+     * in case the user is coming straight back. Stopping playback is enough.
+     */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // Never let the screen be dismissed by accident without stopping the audio.
         AlarmPlaybackService.stop(this)
-        finish()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (isFinishing) {
+            AlarmPlaybackService.stop(this)
+        }
     }
 
     @Composable
