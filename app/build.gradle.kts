@@ -23,7 +23,6 @@ android {
         targetSdk = moonlitTargetSdk
         versionCode = 1
         versionName = "1.0.0"
-        resourceConfigurations += listOf("en")
         vectorDrawables.useSupportLibrary = true
     }
 

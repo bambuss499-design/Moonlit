@@ -127,14 +127,12 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             echo "::error::Gradle build failed (exit $status)"
-            # Surface compiler errors as annotations so they are readable from the API.
-            grep -E "^e: |^w: .*error|error:|FAILURE: |What went wrong|Caused by:" /tmp/gradle.log \
-              | head -n 24 \
-              | while IFS= read -r line; do
-                  line=$(printf '%s' "$line" | tr -d '\r' | cut -c1-900)
-                  line=${line//::/-}
-                  echo "::error title=Compiler::${line}"
-                done
+            # Surface the failure tail as annotations - readable from the API and the UI.
+            tail -n 45 /tmp/gradle.log | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr -d '\r' | cut -c1-950)
+              clean=${clean//::/-}
+              echo "::error title=gradle::${clean}"
+            done
           fi
           exit "$status"
 
