@@ -240,6 +240,15 @@ fun ChatScreen(
                     ),
                 )
                 container.chat.touch(convoId)
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                // The user pressed Stop: keep whatever streamed in, mark it complete.
+                val partial = builder.toString()
+                if (partial.isBlank()) {
+                    container.chat.deleteMessage(assistantId)
+                } else {
+                    container.chat.finishStreaming(assistantId, partial)
+                }
+                throw cancel
             } catch (e: AiException) {
                 val partial = builder.toString()
                 if (partial.isBlank()) {
@@ -259,6 +268,8 @@ fun ChatScreen(
                     container.chat.finishStreaming(assistantId, partial)
                 }
                 errorMessage = e.message
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 container.chat.deleteMessage(assistantId)
                 container.chat.addMessage(
@@ -319,7 +330,7 @@ fun ChatScreen(
             // ---------------------------------------------------------- messages
             Box(Modifier.weight(1f)) {
                 when {
-                    messages.isEmpty() && activeConversationId == null -> WelcomePanel(
+                    messages.isEmpty() -> WelcomePanel(
                         settings = current,
                         onPickStarter = { starter -> draft = starter },
                         onOpenSettings = onOpenAiSettings,
