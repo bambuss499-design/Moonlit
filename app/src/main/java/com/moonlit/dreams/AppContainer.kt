@@ -15,25 +15,25 @@ import com.moonlit.dreams.data.voice.VoiceNoteStore
  * Tiny hand-rolled service locator. The app is a single-module offline-first
  * app, so a full DI framework would add weight without benefit.
  */
-class AppContainer(context: Context) {
+class AppContainer(baseContext: Context) {
 
-    private val appContext = context.applicationContext
+    val context: Context = baseContext.applicationContext
 
     val database: MoonlitDatabase = Room.databaseBuilder(
-        appContext,
+        context,
         MoonlitDatabase::class.java,
         "moonlit.db",
     ).fallbackToDestructiveMigration().build()
 
-    val settings: SettingsStore = SettingsStore(appContext)
+    val settings: SettingsStore = SettingsStore(context)
 
-    val voiceNotes: VoiceNoteStore = VoiceNoteStore(appContext)
+    val voiceNotes: VoiceNoteStore = VoiceNoteStore(context)
 
     val dreams: DreamRepository = DreamRepository(database.dreamDao(), voiceNotes)
 
     val chat: ChatRepository = ChatRepository(database.chatDao())
 
-    val keys: ApiKeyVault = ApiKeyVault(appContext)
+    val keys: ApiKeyVault = ApiKeyVault(context)
 
     val aiClient: AiClient = AiClient()
 

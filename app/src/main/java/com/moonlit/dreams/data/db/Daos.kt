@@ -114,6 +114,9 @@ interface TrainingDao {
     @Query("SELECT * FROM intentions ORDER BY createdAt DESC")
     fun observeIntentions(): Flow<List<IntentionEntity>>
 
+    @Query("SELECT * FROM intentions ORDER BY createdAt DESC LIMIT 5")
+    suspend fun recentIntentions(): List<IntentionEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertIntention(intention: IntentionEntity): Long
 
