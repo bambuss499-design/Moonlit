@@ -15,7 +15,7 @@ import com.moonlit.dreams.R
 import com.moonlit.dreams.alarm.AlarmScheduler
 import com.moonlit.dreams.alarm.Channels
 import com.moonlit.dreams.alarm.Extras
-import com.moonlit.dreams.ui.MainActivity
+import com.moonlit.dreams.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

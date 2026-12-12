@@ -20,7 +20,7 @@ import com.moonlit.dreams.AppContainer
 import com.moonlit.dreams.R
 import com.moonlit.dreams.data.prefs.AlarmSounds
 import com.moonlit.dreams.notifications.NotificationChannels
-import com.moonlit.dreams.ui.MainActivity
+import com.moonlit.dreams.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

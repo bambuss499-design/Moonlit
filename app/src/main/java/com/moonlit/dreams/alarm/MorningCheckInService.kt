@@ -10,7 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.moonlit.dreams.R
 import com.moonlit.dreams.notifications.NotificationChannels
-import com.moonlit.dreams.ui.MainActivity
+import com.moonlit.dreams.MainActivity
 import android.app.PendingIntent
 
 /**

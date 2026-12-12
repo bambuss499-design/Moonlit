@@ -25,6 +25,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val soundId = intent.getStringExtra(Extras.SOUND_ID)
 
+        @Suppress("DEPRECATION")
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val wakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,

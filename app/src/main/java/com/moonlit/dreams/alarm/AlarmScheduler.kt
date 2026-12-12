@@ -7,6 +7,8 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import com.moonlit.dreams.data.prefs.AlarmSounds
+import com.moonlit.dreams.notifications.MorningCheckInReceiver
+import com.moonlit.dreams.notifications.NightlyReminderReceiver
 import com.moonlit.dreams.data.prefs.MoonlitSettings
 import java.time.DayOfWeek
 import java.time.Instant
@@ -176,28 +178,31 @@ object PendingIntents {
     const val REQ_BEDTIME = 1002
     const val REQ_ALARM = 1003
 
-    fun morning(context: Context): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        REQ_MORNING,
-        Intent(context, MorningCheckInReceiver::class.java).setAction(Actions.MORNING),
-        flags(),
-    )
+    fun morning(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            REQ_MORNING,
+            Intent(context, MorningCheckInReceiver::class.java).setAction(Actions.MORNING),
+            flags(),
+        ) ?: error("pending intent unavailable")
 
-    fun bedtime(context: Context): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        REQ_BEDTIME,
-        Intent(context, NightlyReminderReceiver::class.java).setAction(Actions.BEDTIME),
-        flags(),
-    )
+    fun bedtime(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            REQ_BEDTIME,
+            Intent(context, NightlyReminderReceiver::class.java).setAction(Actions.BEDTIME),
+            flags(),
+        ) ?: error("pending intent unavailable")
 
-    fun alarm(context: Context, soundId: String): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        REQ_ALARM,
-        Intent(context, AlarmReceiver::class.java)
-            .setAction(Actions.ALARM)
-            .putExtra(Extras.SOUND_ID, soundId),
-        flags(),
-    )
+    fun alarm(context: Context, soundId: String?): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            REQ_ALARM,
+            Intent(context, AlarmReceiver::class.java)
+                .setAction(Actions.ALARM)
+                .putExtra(Extras.SOUND_ID, soundId),
+            flags(),
+        ) ?: error("pending intent unavailable")
 
     private fun flags(): Int =
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
